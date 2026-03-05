@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoring Cuaca Indonesia — BMKG GIS Dashboard</title>
+    <meta name="description" content="Dashboard monitoring prakiraan cuaca Indonesia menggunakan data BMKG dengan peta GIS interaktif.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+          crossorigin=""/>
+
+    <!-- Iconify -->
+    <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header" id="header">
+        <div class="header-left">
+            <h1 class="header-title">
+                <iconify-icon icon="fluent:weather-partly-cloudy-day-24-filled" class="header-icon"></iconify-icon>
+                Monitoring Cuaca Indonesia
+            </h1>
+            <p class="header-subtitle">Prakiraan cuaca dari BMKG, ditampilkan di peta GIS interaktif</p>
+        </div>
+        <div class="header-right">
+            <div class="data-source">
+                <span class="source-dot"></span>
+                Sumber data: BMKG
+            </div>
+            <div class="last-update" id="lastUpdate">
+                Terakhir diperbarui: —
+            </div>
+            <button class="theme-toggle" id="themeToggle" title="Ganti Tema">
+                <iconify-icon icon="mdi:weather-night" id="themeIcon"></iconify-icon>
+            </button>
+            <button class="btn-refresh" id="btnRefresh" title="Refresh Data">
+                <iconify-icon icon="mdi:refresh" class="refresh-icon"></iconify-icon>
+                Refresh
+            </button>
+        </div>
+    </header>
+
+    <!-- Controls Bar -->
+    <div class="controls-bar" id="controlsBar">
+        <div class="search-box">
+            <iconify-icon icon="mdi:magnify" class="search-icon"></iconify-icon>
+            <input type="text" id="searchInput" placeholder="Cari lokasi..." autocomplete="off">
+        </div>
+        <div class="filter-group">
+            <label for="filterCuaca">Filter Cuaca:</label>
+            <select id="filterCuaca">
+                <option value="all">Semua</option>
+                <option value="cerah">Cerah</option>
+                <option value="berawan">Berawan</option>
+                <option value="hujan">Hujan</option>
+            </select>
+        </div>
+        <div class="stats-bar" id="statsBar">
+            <div class="stat-item">
+                <span class="stat-value" id="statTotal">0</span>
+                <span class="stat-label">Lokasi</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="statAvgTemp">—</span>
+                <span class="stat-label">Rata-rata Suhu</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-value" id="statAvgHumidity">—</span>
+                <span class="stat-label">Rata-rata Kelembapan</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content" id="mainContent">
+        <!-- Map Panel -->
+        <section class="map-panel" id="mapPanel">
+            <div class="panel-header">
+                <h2 class="panel-title">Peta</h2>
+                <span class="panel-hint">Klik marker untuk detail</span>
+            </div>
+            <div class="map-area">
+                <div id="map" class="map-container"></div>
+                <!-- Map Legend (overlay di atas peta) -->
+                <div class="map-legend" id="mapLegend">
+                    <h4>Legenda</h4>
+                    <div class="legend-title">Kondisi Cuaca</div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #FFD700;"></span>
+                        Cerah
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #87CEEB;"></span>
+                        Cerah Berawan
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #708090;"></span>
+                        Berawan
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #4682B4;"></span>
+                        Hujan Ringan
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #1E90FF;"></span>
+                        Hujan Sedang
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #0000CD;"></span>
+                        Hujan Lebat
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot" style="background: #FF4500;"></span>
+                        Hujan Petir
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Table Panel -->
+        <section class="table-panel" id="tablePanel">
+            <div class="panel-header">
+                <h2 class="panel-title">Prakiraan Cuaca Terkini</h2>
+                <span class="panel-badge" id="eventCount">0 lokasi</span>
+            </div>
+            <div class="table-wrapper" id="tableWrapper">
+                <table class="weather-table" id="weatherTable">
+                    <thead>
+                        <tr>
+                            <th>Cuaca</th>
+                            <th>Suhu</th>
+                            <th>Lokasi</th>
+                            <th>Kelembapan</th>
+                            <th>Angin</th>
+                            <th>2 Jam Kedepan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="weatherTableBody">
+                        <!-- Rows will be populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+            <!-- Pagination -->
+            <div class="pagination" id="pagination">
+                <button class="page-btn" id="btnPrev" onclick="changePage(-1)" disabled>
+                    <iconify-icon icon="mdi:chevron-left"></iconify-icon>
+                    Prev
+                </button>
+                <div class="page-info" id="pageInfo">Halaman 1 dari 1</div>
+                <button class="page-btn" id="btnNext" onclick="changePage(1)">
+                    Next
+                    <iconify-icon icon="mdi:chevron-right"></iconify-icon>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">Memuat data cuaca...</p>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
+
+    <!-- App JS -->
+    <script src="app.js"></script>
+</body>
+</html>
